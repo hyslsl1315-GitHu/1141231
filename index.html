@@ -1,271 +1,427 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
+
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>有聲音的剪刀石頭布</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>霓虹光跡移動</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* --- CSS 樣式區 (維持不變) --- */
         body {
-            font-family: 'Arial', 'Microsoft JhengHei', sans-serif;
-            background-color: #2c3e50;
-            color: white;
+            margin: 0;
+            background-color: #050505;
+            overflow: hidden;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+        }
+        .ui-element {
+            position: absolute;
+            color: #fff;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #score-container {
+            top: 40px;
+            left: 0;
+            right: 0;
             text-align: center;
+        }
+        .score-val {
+            font-size: 3.5rem;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+            line-height: 1;
+        }
+        .high-score {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 5px;
+        }
+        #overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
-            height: 100vh;
-            margin: 0;
-            overflow: hidden;
-            user-select: none; /* 防止連點選取文字 */
-        }
-
-        .container {
-            width: 90%;
-            max-width: 400px;
-            background: #34495e;
-            padding: 25px 20px;
-            border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        h1 { margin: 0; font-size: 1.8rem; }
-
-        .scoreboard {
-            background: rgba(0,0,0,0.2);
-            padding: 10px;
-            border-radius: 10px;
-            font-size: 1.1rem;
-        }
-
-        .result-area {
-            min-height: 100px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            background: rgba(255,255,255,0.05);
-            border-radius: 10px;
-        }
-
-        #result-text {
-            font-size: 1.8rem;
-            color: #f1c40f;
-            margin: 0 0 10px 0;
-            text-shadow: 1px 1px 2px black;
-        }
-
-        #move-display {
-            font-size: 1.1rem;
-            color: #bdc3c7;
-            margin: 0;
-        }
-
-        .buttons {
-            display: flex;
-            justify-content: space-around;
-            margin: 10px 0;
-        }
-
-        .btn {
-            font-size: 3.5rem;
-            background: #ecf0f1;
-            border: none;
-            border-radius: 50%;
-            width: 85px;
-            height: 85px;
-            cursor: pointer;
-            transition: transform 0.1s, background 0.2s;
-            box-shadow: 0 5px 0 #bdc3c7;
-            -webkit-tap-highlight-color: transparent; /* 移除手機點擊藍框 */
-        }
-
-        .btn:active {
-            transform: translateY(5px);
-            box-shadow: none;
-            background: #bdc3c7;
-        }
-
-        .reset-btn {
-            padding: 12px;
-            background: #e74c3c;
+            z-index: 20;
             color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 1rem;
+            backdrop-filter: blur(10px);
+            transition: opacity 0.4s;
+        }
+        .btn-start {
+            background: transparent;
+            border: 2px solid #00f2ff;
+            color: #00f2ff;
+            padding: 14px 48px;
+            font-size: 1.5rem;
             font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 4px;
             cursor: pointer;
-            margin-top: 10px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+            border-radius: 8px;
+            pointer-events: auto;
         }
-        
-        .reset-btn:active { background: #c0392b; }
-        
-        /* 音效開關按鈕 */
-        .sound-toggle {
-            font-size: 0.9rem;
-            color: #bdc3c7;
+        .btn-start:hover {
+            background: rgba(0, 242, 255, 0.1);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.4);
+            transform: translateY(-2px);
+        }
+        .btn-start:active {
+            transform: scale(0.95);
+        }
+        #mute-btn {
+            position: absolute;
+            top: env(safe-area-inset-top, 20px);
+            right: 20px;
+            z-index: 30;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
             cursor: pointer;
-            margin-top: 5px;
-            text-decoration: underline;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            pointer-events: auto;
         }
+        .hidden { display: none !important; opacity: 0; }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <h1>剪刀石頭布 ✊✌️🖐️</h1>
-        
-        <div class="scoreboard">
-            <span style="color: #66ccff">玩家: <b id="player-score">0</b></span> 
-            &nbsp;|&nbsp; 
-            <span style="color: #ff9999">電腦: <b id="computer-score">0</b></span>
-        </div>
+<button id="mute-btn">🔊</button>
 
-        <div class="result-area">
-            <h2 id="result-text">準備開始</h2>
-            <p id="move-display">請點擊下方按鈕出拳</p>
-        </div>
+<div id="score-container" class="ui-element">
+    <div id="score" class="score-val">0</div>
+    <div class="high-score">Best: <span id="best-score">0</span></div>
+</div>
 
-        <div class="buttons">
-            <button class="btn" onclick="playGame('rock')">✊</button>
-            <button class="btn" onclick="playGame('scissors')">✌️</button>
-            <button class="btn" onclick="playGame('paper')">🖐️</button>
-        </div>
-        
-        <button class="reset-btn" onclick="resetGame()">重新計分</button>
-        <div class="sound-toggle" onclick="toggleSound()" id="sound-btn">🔊 音效已開啟</div>
+<div id="overlay">
+    <div class="mb-12 text-center">
+        <h1 id="headline" class="text-5xl md:text-7xl font-black mb-4 bg-clip-text text-transparent bg-gradient-to-b from-cyan-300 to-blue-600">NEON TRACE</h1>
+        <p id="subline" class="text-gray-400 tracking-widest uppercase text-sm">滑動以穿梭隧道</p>
     </div>
+    <button id="start-btn" class="btn-start">啟動引擎</button>
+</div>
 
-    <script>
-        /* --- 音效處理區 (新增的魔法) --- */
-        // 使用 AudioContext 產生電子音，不需要外部 mp3 檔案
+<canvas id="gameCanvas"></canvas>
+
+<script>
+    // --- 音效引擎 (Web Audio API) ---
+    const AudioEngine = (() => {
         let audioCtx = null;
-        let isSoundOn = true;
+        let isMuted = false;
 
-        function initAudio() {
+        const init = () => {
             if (!audioCtx) {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                audioCtx = new AudioContext();
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        };
+
+        const playTone = (freq, type, duration, volume = 0.1, slideTo = null) => {
+            if (isMuted || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        };
+
+        return {
+            init,
+            toggleMute: () => { isMuted = !isMuted; return isMuted; },
+            playStart: () => playTone(200, 'square', 0.6, 0.1, 800),
+            playCollect: () => playTone(880, 'sine', 0.15, 0.08, 1400),
+            playCrash: () => playTone(120, 'sawtooth', 1.2, 0.2, 20)
+        };
+    })();
+
+    // --- 遊戲邏輯 ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best-score');
+    const overlay = document.getElementById('overlay');
+    const startBtn = document.getElementById('start-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const headline = document.getElementById('headline');
+    const subline = document.getElementById('subline');
+
+    let gameState = 'START';
+    let score = 0;
+    let highScore = localStorage.getItem('neon_high_score') || 0;
+    bestEl.innerText = Math.floor(highScore);
+
+    let particles = [];
+    let obstacles = [];
+    let gems = [];
+    let lastTime = 0;
+    let shakeTime = 0;
+    let spawnTimer = 0;
+
+    const player = {
+        x: 0,
+        y: 0,
+        targetY: 0,
+        radius: 14,
+        lerpFactor: 0.18,
+        color: '#00f2ff'
+    };
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        player.x = canvas.width * 0.2;
+        if (gameState !== 'PLAYING') {
+            player.y = canvas.height / 2;
+            player.targetY = player.y;
         }
+    }
 
-        function playTone(type) {
-            if (!isSoundOn) return;
-            initAudio(); // 確保音效引擎啟動
+    function resetGame() {
+        AudioEngine.init();
+        AudioEngine.playStart();
+        score = 0;
+        scoreEl.innerText = '0';
+        obstacles = [];
+        gems = [];
+        particles = [];
+        player.y = canvas.height / 2;
+        player.targetY = player.y;
+        spawnTimer = 0;
+        lastTime = performance.now();
+        gameState = 'PLAYING';
+        overlay.classList.add('hidden');
+    }
 
-            const oscillator = audioCtx.createOscillator();
-            const gainNode = audioCtx.createGain();
+    function updatePointer(e) {
+        let clientY;
+        if (e.touches) clientY = e.touches[0].clientY;
+        else clientY = e.clientY;
+        player.targetY = Math.max(player.radius + 20, Math.min(canvas.height - player.radius - 20, clientY));
+    }
 
-            oscillator.connect(gainNode);
-            gainNode.connect(audioCtx.destination);
-
-            const now = audioCtx.currentTime;
-
-            if (type === 'win') {
-                // 勝利音效：兩段高音 (叮-咚!)
-                oscillator.type = 'sine';
-                oscillator.frequency.setValueAtTime(500, now);
-                oscillator.frequency.exponentialRampToValueAtTime(800, now + 0.1);
-                gainNode.gain.setValueAtTime(0.3, now);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-                oscillator.start(now);
-                oscillator.stop(now + 0.4);
-            } else if (type === 'lose') {
-                // 失敗音效：低音鋸齒波 (咘...)
-                oscillator.type = 'sawtooth';
-                oscillator.frequency.setValueAtTime(150, now);
-                oscillator.frequency.linearRampToValueAtTime(100, now + 0.3);
-                gainNode.gain.setValueAtTime(0.2, now);
-                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.3);
-                oscillator.start(now);
-                oscillator.stop(now + 0.3);
-            } else if (type === 'draw') {
-                // 平手音效：中音短促
-                oscillator.type = 'triangle';
-                oscillator.frequency.setValueAtTime(300, now);
-                gainNode.gain.setValueAtTime(0.2, now);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-                oscillator.start(now);
-                oscillator.stop(now + 0.2);
-            }
+    function createParticles(x, y, color, count, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 8 * speedScale,
+                vy: (Math.random() - 0.5) * 8 * speedScale,
+                size: Math.random() * 3 + 1,
+                life: 1.0,
+                color
+            });
         }
+    }
 
-        function toggleSound() {
-            isSoundOn = !isSoundOn;
-            const btn = document.getElementById('sound-btn');
-            btn.innerText = isSoundOn ? "🔊 音效已開啟" : "🔇 音效已關閉";
-            if(isSoundOn) initAudio(); // 測試啟動
-        }
-
-        /* --- 遊戲邏輯區 --- */
-        let playerScore = 0;
-        let computerScore = 0;
-
-        function playGame(playerChoice) {
-            // 嘗試啟動音效環境(瀏覽器要求必須在點擊後才能播放聲音)
-            initAudio(); 
-
-            const choices = ['rock', 'scissors', 'paper'];
-            const computerChoice = choices[Math.floor(Math.random() * 3)];
-            
-            const emojiMap = { 'rock': '✊', 'scissors': '✌️', 'paper': '🖐️' };
-
-            let result = "";
-            let resultColor = "#f1c40f";
-
-            // 判斷邏輯
-            if (playerChoice === computerChoice) {
-                result = "平手！ 😐";
-                resultColor = "#bdc3c7";
-                playTone('draw'); // 播放平手音效
+    function spawnEntity(dt) {
+        spawnTimer += dt;
+        if (spawnTimer > 32) {
+            spawnTimer = 0;
+            if (Math.random() < 0.8) { 
+                const isTop = Math.random() > 0.5;
+                obstacles.push({
+                    x: canvas.width + 100,
+                    y: isTop ? 0 : canvas.height,
+                    w: 30 + Math.random() * 50,
+                    h: canvas.height * 0.15 + Math.random() * (canvas.height * 0.38),
+                    color: '#ff0055',
+                    type: isTop ? 'top' : 'bottom'
+                });
             } else {
-                if (
-                    (playerChoice === 'rock' && computerChoice === 'scissors') ||
-                    (playerChoice === 'scissors' && computerChoice === 'paper') ||
-                    (playerChoice === 'paper' && computerChoice === 'rock')
-                ) {
-                    result = "你贏了！ 🎉";
-                    resultColor = "#2ecc71";
-                    playerScore++;
-                    playTone('win'); // 播放勝利音效
-                } else {
-                    result = "電腦贏了！ 🤖";
-                    resultColor = "#e74c3c";
-                    computerScore++;
-                    playTone('lose'); // 播放失敗音效
-                }
+                gems.push({
+                    x: canvas.width + 100,
+                    y: 100 + Math.random() * (canvas.height - 200),
+                    radius: 10,
+                    color: '#fffb00'
+                });
             }
+        }
+    }
 
-            // 更新畫面
-            const resultTextEl = document.getElementById('result-text');
-            resultTextEl.innerText = result;
-            resultTextEl.style.color = resultColor;
+    function update(timestamp) {
+        if (gameState !== 'PLAYING') return;
 
-            document.getElementById('move-display').innerHTML = 
-                `你出 <b>${emojiMap[playerChoice]}</b> <br> 電腦出 <b>${emojiMap[computerChoice]}</b>`;
-            
-            document.getElementById('player-score').innerText = playerScore;
-            document.getElementById('computer-score').innerText = computerScore;
+        if (!lastTime) lastTime = timestamp;
+        let dt = (timestamp - lastTime) / 16.67; 
+        if (dt > 3) dt = 1;
+        lastTime = timestamp;
+
+        // 平滑追隨
+        player.y += (player.targetY - player.y) * player.lerpFactor * dt;
+
+        // 噴發少量尾跡粒子
+        if (Math.random() < 0.3) createParticles(player.x - 10, player.y, player.color, 1, 0.5);
+
+        spawnEntity(dt);
+
+        const scrollSpeed = (7.5 + (score / 450)) * dt;
+
+        // 障礙物與碰撞
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            const o = obstacles[i];
+            o.x -= scrollSpeed;
+            let hit = false;
+            if (o.type === 'top') {
+                if (player.x + player.radius > o.x && player.x - player.radius < o.x + o.w && player.y - player.radius < o.h) hit = true;
+            } else {
+                if (player.x + player.radius > o.x && player.x - player.radius < o.x + o.w && player.y + player.radius > canvas.height - o.h) hit = true;
+            }
+            if (hit) { gameOver(); return; }
+            if (o.x < -150) obstacles.splice(i, 1);
         }
 
-        function resetGame() {
-            playerScore = 0;
-            computerScore = 0;
-            document.getElementById('player-score').innerText = 0;
-            document.getElementById('computer-score').innerText = 0;
-            
-            const resultTextEl = document.getElementById('result-text');
-            resultTextEl.innerText = "準備開始";
-            resultTextEl.style.color = "#f1c40f";
-            
-            document.getElementById('move-display').innerText = "請點擊下方按鈕出拳";
-            playTone('draw'); // 按重置時也發出一點聲音
+        // 獎勵球
+        for (let i = gems.length - 1; i >= 0; i--) {
+            const g = gems[i];
+            g.x -= scrollSpeed;
+            if (Math.hypot(player.x - g.x, player.y - g.y) < player.radius + g.radius) {
+                score += 250;
+                AudioEngine.playCollect();
+                createParticles(g.x, g.y, g.color, 15);
+                shakeTime = 10;
+                gems.splice(i, 1);
+            } else if (g.x < -50) gems.splice(i, 1);
         }
-    </script>
+
+        score += dt;
+        scoreEl.innerText = Math.floor(score);
+
+        // 粒子更新
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx; p.y += p.vy; p.life -= 0.02 * dt;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        draw();
+        requestAnimationFrame(update);
+    }
+
+    function draw() {
+        let ox = 0, oy = 0;
+        if (shakeTime > 0) {
+            ox = (Math.random() - 0.5) * 14;
+            oy = (Math.random() - 0.5) * 14;
+            shakeTime--;
+        }
+
+        ctx.fillStyle = '#050505';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        ctx.translate(ox, oy);
+
+        // 背景裝飾 (網格)
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.lineWidth = 1;
+        const gridStep = 100;
+        const offset = (Date.now() / 10) % gridStep;
+        for(let x = -offset; x < canvas.width; x += gridStep) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+
+        // 粒子
+        particles.forEach(p => {
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1.0;
+
+        // 獎勵
+        gems.forEach(g => {
+            ctx.fillStyle = g.color;
+            ctx.shadowBlur = 15; ctx.shadowColor = g.color;
+            ctx.beginPath(); ctx.arc(g.x, g.y, g.radius, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+        });
+
+        // 障礙物
+        obstacles.forEach(o => {
+            ctx.fillStyle = o.color;
+            ctx.shadowBlur = 20; ctx.shadowColor = o.color;
+            if (o.type === 'top') ctx.fillRect(o.x, 0, o.w, o.h);
+            else ctx.fillRect(o.x, canvas.height - o.h, o.w, o.h);
+            ctx.shadowBlur = 0;
+        });
+
+        // 玩家 (主體與外光暈)
+        ctx.shadowBlur = 30; ctx.shadowColor = player.color;
+        ctx.fillStyle = player.color;
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+    }
+
+    function gameOver() {
+        gameState = 'GAMEOVER';
+        AudioEngine.playCrash();
+        shakeTime = 30;
+        createParticles(player.x, player.y, '#ff0000', 60, 1.5);
+
+        if (score > highScore) {
+            highScore = score;
+            localStorage.setItem('neon_high_score', highScore);
+            bestEl.innerText = Math.floor(highScore);
+        }
+
+        setTimeout(() => {
+            headline.innerText = '系統損毀';
+            subline.innerText = `傳輸紀錄：${Math.floor(score)} M`;
+            startBtn.innerText = '修復並重啟';
+            overlay.classList.remove('hidden');
+        }, 800);
+    }
+
+    // 事件
+    muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const muted = AudioEngine.toggleMute();
+        muteBtn.innerText = muted ? '🔇' : '🔊';
+    });
+
+    window.addEventListener('mousemove', updatePointer);
+    window.addEventListener('touchmove', (e) => {
+        updatePointer(e);
+        e.preventDefault();
+    }, {passive: false});
+
+    startBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resetGame();
+        requestAnimationFrame(update);
+    });
+
+    window.addEventListener('resize', resize);
+    
+    resize();
+    draw(); // 初始畫一幀
+</script>
 </body>
 </html>
